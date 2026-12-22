@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=8e06b6affe6c04be6cf61292726692b980d4704c1add8626a7d2ba0cdc89ad6f -->
+<!-- phil-dev source-sha256=9ba42d89cc46de516b6a3a81acba46271b7af34b927297228b9fc9ee10d70a6b -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -7,9 +7,16 @@ Tous les changements notables de `tilttek/generator` sont consignés dans ce fic
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
 
-## Non publié
+## 0.2.6-alpha - 2026-12-22
 
-La prochaine version est la 0.2.5-alpha.
+### Sécurité
+
+- Exige `twig/twig` 3.32.1 : la version de sécurité de Twig du 2026-12-21 corrige les avis sur les versions antérieures,
+  qui ne sont plus acceptées. Les avis corrigés : `CVE-2026-156287` (élevé), `CVE-2026-156288`, `CVE-2026-156285` et
+  `CVE-2026-156286`. `CVE-2026-156288` touchait les gabarits que ce paquet rend dans un bac à sable : le résultat d'un
+  opérateur, comme `[objet] + []`, affichait un objet dont la politique ne permet pas `__toString()`.
+
+## 0.2.5-alpha - 2026-12-08
 
 ### Modifié
 
