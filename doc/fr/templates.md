@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=68650a44cd784e7018255b33970dd7195280c99b22cda48bf9719d0746e6ad09 -->
+<!-- phil-dev source-sha256=5cce51207192fd40e750bb1cb6eb2d5489fbb8182dc37aad64ca6a56350db769 -->
 # Gabarits
 
 Un gabarit est un gabarit Twig rendu en texte, sans échappement. Dans sa sortie, chaque suite d'espaces et de sauts de
@@ -69,26 +69,33 @@ Le bac à sable borne ce qu'un gabarit atteint ; les limites bornent ce qu'il co
 gabarits :
 
 - chaque tour d'une boucle `for` et chaque `{% set %}` est un pas, compté contre `Limits::$steps` ; à chaque pas, la
-  mémoire dont le résultat a crû est comparée à `Limits::$megabytes`, et son temps et celui du tirage à leurs limites ;
+  mémoire dont le résultat a crû est comparée à `Limits::$megabytes`, celle du tirage à `Limits::$drawMegabytes`, et
+  leurs temps à leurs limites ;
+- la même mémoire est vérifiée à chaque tirage et, dans une expression, avant qu'un texte ou un tableau soit copié :
+  par `~` ou une interpolation, par un filtre qui récrit un texte, par `+` ou `...` sur des tableaux, par une sortie ;
 - chaque tirage dans une liste, lancer, `between` et appel de générateur compte contre `Limits::$picks` et vérifie
   aussi les temps ;
+- un tableau qu'une expression parcourt (un `where:` ou un `not:`, une comparaison, `in`, un filtre) contient au plus
+  `Limits::$steps` valeurs, quels que soient les tableaux où elles sont imbriquées, et le temps est vérifié avant ; il
+  l'est aussi à chaque tour d'une fonction fléchée ;
 - `replace` et `join` refusent de faire un texte plus long que `Limits::$bytes`, mesuré avant que le texte soit fait :
   pour `replace`, à partir des occurrences de chaque recherche dans le texte et de la longueur qu'ajoute son
   remplacement, pour `join`, à partir de ses parties et de ses liants ;
 - l'opérateur d'intervalle `..` est refusé, et les boucles parcourent les listes que des tirages ont produites.
 
-Une boucle qui ne tire jamais s'arrête à sa limite de pas ; un texte qui double à chaque affectation s'arrête au pas
-qui franchit la limite de mémoire. Au-delà de l'une d'elles, le tirage échoue avec `LimitExceeded`. Le bac à sable de
-Twig, un environnement Twig dédié et ces limites permettent ensemble à une application de charger des gabarits écrits
-par d'autres (ses membres, ou les auteurs d'une grammaire importée) et d'y faire des tirages à un coût borné ; les
-[vérifications](#les-vérifications) s'exécutent toujours sur chaque gabarit avant tout tirage.
+Une boucle qui ne tire jamais s'arrête à sa limite de pas ; un texte qui double à chaque affectation s'arrête au pas qui
+franchit la limite de mémoire, et celui qu'une seule expression répète, avant la copie qui la franchirait. Au-delà de
+l'une d'elles, le tirage échoue avec `LimitExceeded`. Le bac à sable de Twig, un environnement Twig dédié et ces limites
+permettent ensemble à une application de charger des gabarits écrits par d'autres (ses membres, ou les auteurs d'une
+grammaire importée) et d'y faire des tirages à un coût borné ; les [vérifications](#les-vérifications) s'exécutent
+toujours sur chaque gabarit avant tout tirage.
 
 ## Les vérifications
 
 Les vérifications s'exécutent à la construction du `Generator`, sur chaque gabarit, variable, champ, case et valeur d'un
 état :
 
-- le gabarit compile ;
+- le gabarit compile et imbrique au plus 500 niveaux de balises et d'expressions : `1 + 1 + 1` en fait deux ;
 - il n'utilise rien en dehors des listes du bac à sable ;
 - chaque liste, étiquette et générateur qu'il nomme en toutes lettres existe (`pick('a.list', where: {gender: 'f'})`,
   `generate('npc')`) ; un nom donné par une variable est vérifié au moment du tirage ;

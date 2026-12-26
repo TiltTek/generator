@@ -65,24 +65,30 @@ The sandbox bounds what a template reaches; the limits bound what it costs, insi
 templates:
 
 - each turn of a `for` loop and each `{% set %}` is a step, counted against `Limits::$steps`; at each step the memory
-  the result has grown by is checked against `Limits::$megabytes`, and its time and the draw's against their limits;
+  the result has grown by is checked against `Limits::$megabytes`, the draw's against `Limits::$drawMegabytes`, and
+  their times against their limits;
+- the same memory is checked at each pick, and inside an expression before a text or an array is copied: by `~` or an
+  interpolation, by a filter that rewrites a text, by `+` or `...` on arrays, by an output;
 - each pick, roll, `between` and generator called counts against `Limits::$picks` and checks the times too;
+- an array that an expression goes through — a `where:` or a `not:`, a comparison, `in`, a filter — holds at most
+  `Limits::$steps` values, whatever the arrays they are nested in, and the time is checked before; it is checked at each
+  turn of an arrow function too;
 - `replace` and `join` refuse to make a text longer than `Limits::$bytes`, measured before the text is made: `replace`
   from the occurrences of each search in the text and the length its replacement adds, `join` from its parts and its
   glues;
 - the range operator `..` is refused, and loops go over the lists that picks made.
 
-A loop that never picks stops at its step limit; a text that doubles at each assignment stops at the step that
-crosses the memory limit. Past any of them the draw fails with `LimitExceeded`. Twig's sandbox, a dedicated Twig
-environment and these limits together let an application load templates written by others — its members, or the
-authors of an imported grammar — and draw from them within a bounded cost; the [checks](#the-checks) still run on
-every template before any draw.
+A loop that never picks stops at its step limit; a text that doubles at each assignment stops at the step that crosses
+the memory limit, and one that a single expression repeats stops before the copy that would. Past any of them the draw
+fails with `LimitExceeded`. Twig's sandbox, a dedicated Twig environment and these limits together let an application
+load templates written by others — its members, or the authors of an imported grammar — and draw from them within a
+bounded cost; the [checks](#the-checks) still run on every template before any draw.
 
 ## The checks
 
 The checks run when the `Generator` is built, over every template, variable, field, cell and value of a state:
 
-- the template compiles;
+- the template compiles, and nests at most 500 levels of tags and expressions: `1 + 1 + 1` is two of them;
 - it uses nothing outside the sandbox's lists;
 - every list, tag and generator it names in plain words exists — `pick('a.list', where: {gender: 'f'})`,
   `generate('npc')`; a name given by a variable is checked when it is drawn;

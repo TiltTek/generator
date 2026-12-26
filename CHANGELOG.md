@@ -6,6 +6,65 @@ All notable changes to `tilttek/generator` will be documented in this file.
 
 Updates should follow the [Keep a CHANGELOG](https://keepachangelog.com/) principles.
 
+## 0.3.0-alpha - 2026-12-26
+
+### Security
+
+- Requires `tilttek/dice` 0.4.0-alpha, its latest security release; earlier versions are no longer accepted.
+- The memory of a result is checked inside an expression too, before a text or an array is copied — `~`, an
+  interpolation, a filter that rewrites a text, `+` and `...` on arrays, an output —, and at each pick: a single
+  expression, or the cells of a map, could take many times `Limits::$megabytes` between two steps. Templates compiled
+  into a cache directory by an earlier version are compiled again.
+- The memory of a whole draw is bounded by `Limits::$drawMegabytes`: each result started again from nothing, and a
+  hundred of them could take a hundred times the limit of one.
+- The values and arrays of a `where:` and a `not:` are counted against `Limits::$steps` by pick, and the time is checked
+  before: an array that holds itself twice, twenty times over, unfolded into a million values.
+- The tags a pick filtered on are no longer kept from a draw to the next, only their digest: 64 filters by list, as long
+  as a template makes them, stayed in the memory of a long-running process.
+- `FileLoader` bounds the files, their bytes and the values they hold, YAML aliases unfolded; a file too long is refused
+  before it is decoded.
+- A Markov list of more letters than `Limits::$letters` is refused before it learns, and what the lists learnt is kept
+  under the same limit, all lists together: up to 64 models by list were kept, without a total.
+- The number and the bytes of the templates of a catalog are bounded, before Twig reads any.
+- `TraceryImporter` bounds the variables it passes from a generator to another: a chain of generators read each of them
+  again for every variable, without counting the work (audit T-28).
+- `PerchanceImporter` bounds the parts of the entries and the bytes of the templates it writes: a `selectMany(100)` of 19
+  bytes wrote a hundred picks, and fifty of a section with a long name wrote 10 MB (audit T-29).
+- `TraceryImporter` bounds the bytes of the templates it writes: each call wrote again every variable the generator
+  receives, 11 kB of grammar giving 2.5 MB. It no longer sorts the variables of a generator when a tag reads a variable
+  of the same name, which took a quadratic time (audit T-30).
+- An action of a Tracery rule is read without a copy of the rest of the rule, which took a quadratic time (audit T-32).
+- `TraceryImporter` bounds the parts of the rules, and the variables kept at each draw of a generator: 21 kB of grammar
+  took 105 MB (audit T-34).
+- The lines of Perchance tables are read one at a time, and the entries of all the sections are bounded: empty lines
+  alone took up to fifty times their size (audit T-63).
+- The values of an array are counted against `Limits::$steps`, and the time checked, before an expression goes through
+  it: a comparison (`==`, `<`, `in`, `is same as`…), or the check of its texts by the sandbox. Arrays that held
+  themselves twice, 24 times over, took 33 seconds in a template of 1 KB, past the limit of 250 milliseconds.
+  `LimitExceeded` names them `values per array`, those of a `where:` or a `not:` included. An arrow function checks
+  the time at each turn.
+- A template that nests more than 500 levels of tags and expressions, or more parentheses than PHP's stack holds, is a
+  problem of the catalog, `InvalidCatalog`: 5,000 additions in a row took 17 seconds to compile, then stopped on an
+  error of PHP.
+- `PerchanceImporter` reads a reference in linear time: `[a`, 40,000 spaces and `b]` took 0.4 seconds, and four times
+  more for twice the spaces.
+
+### Added
+
+- `Limits::$drawMegabytes` (64), `$files` (1000), `$fileBytes` (2 MiB), `$loadBytes` (16 MiB), `$values` (1 000 000),
+  `$templates` (5000), `$templateBytes` (64 KiB), `$catalogBytes` (1 MiB) and `$letters` (100 000).
+- `FileLoader` takes `Limits` as its second argument.
+- `TraceryImporter::MAX_PARTS` (100 000), `MAX_LINKS` (500 000) and `MAX_TEMPLATE_BYTES` (2 MiB), and
+  `PerchanceImporter::MAX_PARTS` (100 000) and `MAX_TEMPLATE_BYTES` (2 MiB).
+
+### Changed
+
+- A draw, a catalog or a loading past the new limits, accepted before, is refused: with `LimitExceeded`,
+  `InvalidCatalog` and `InvalidDefinition`. Give higher `Limits` to `Generator` and to `FileLoader` to accept it.
+- A grammar or tables past the new bounds of the importers, accepted before, are refused with `InvalidDefinition`. These
+  bounds are constants: split the grammar or the tables to import them.
+- The development requirements name `phil/bench`, which runs the benchmarks.
+
 ## 0.2.6-alpha - 2026-12-22
 
 ### Security

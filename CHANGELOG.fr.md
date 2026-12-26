@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=9ba42d89cc46de516b6a3a81acba46271b7af34b927297228b9fc9ee10d70a6b -->
+<!-- phil-dev source-sha256=902f94918a714f8344413fcc5b80deef730b3c87e6bc17c6c5cbffed200f7d7f -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,69 @@
 Tous les changements notables de `tilttek/generator` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.3.0-alpha - 2026-12-26
+
+### Sécurité
+
+- Exige `tilttek/dice` 0.4.0-alpha, sa dernière version de sécurité ; les versions antérieures ne sont plus acceptées.
+- La mémoire d'un résultat est vérifiée aussi à l'intérieur d'une expression, avant qu'un texte ou un tableau soit copié
+  (`~`, une interpolation, un filtre qui récrit un texte, `+` et `...` sur des tableaux, une sortie), et à chaque
+  tirage : une seule expression, ou les cases d'une carte, pouvaient prendre plusieurs fois `Limits::$megabytes` entre
+  deux pas. Les gabarits compilés dans un répertoire de cache par une version antérieure sont recompilés.
+- La mémoire d'un tirage entier est bornée par `Limits::$drawMegabytes` : chaque résultat repartait de rien, et cent
+  résultats pouvaient prendre cent fois la limite d'un seul.
+- Les valeurs et tableaux d'un `where:` et d'un `not:` sont comptés contre `Limits::$steps` à chaque tirage, et le temps
+  est vérifié avant : un tableau qui se contient deux fois, vingt fois de suite, se dépliait en un million de valeurs.
+- Les étiquettes sur lesquelles un tirage a filtré ne sont plus gardées d'un tirage à l'autre, seulement leur
+  empreinte : 64 filtres par liste, aussi longs qu'un gabarit les fait, restaient dans la mémoire d'un processus
+  qui dure.
+- `FileLoader` borne les fichiers, leurs octets et les valeurs qu'ils contiennent, alias YAML dépliés ; un fichier trop
+  long est refusé avant d'être décodé.
+- Une liste de Markov de plus de lettres que `Limits::$letters` est refusée avant d'apprendre, et ce que les listes ont
+  appris est gardé sous la même limite, toutes listes confondues : jusqu'à 64 modèles par liste étaient gardés, sans
+  total.
+- Le nombre et les octets des gabarits d'un catalogue sont bornés, avant que Twig en lise un seul.
+- `TraceryImporter` borne les variables qu'il passe d'un générateur à un autre : une chaîne de générateurs relisait
+  chacun d'eux pour chaque variable, sans compter le travail (audit T-28).
+- `PerchanceImporter` borne les morceaux des entrées et les octets des gabarits qu'il écrit : un `selectMany(100)` de
+  19 octets écrivait cent tirages, et cinquante d'une section au long nom écrivaient 10 Mo (audit T-29).
+- `TraceryImporter` borne les octets des gabarits qu'il écrit : chaque appel récrivait toutes les variables que reçoit le
+  générateur, 11 ko de grammaire donnant 2,5 Mo. Il ne trie plus les variables d'un générateur quand une balise lit une
+  variable du même nom, ce qui prenait un temps quadratique (audit T-30).
+- Une action d'une règle Tracery se lit sans copier le reste de la règle, ce qui prenait un temps quadratique (audit
+  T-32).
+- `TraceryImporter` borne les morceaux des règles, et les variables gardées à chaque tirage d'un générateur : 21 ko de
+  grammaire prenaient 105 Mo (audit T-34).
+- Les lignes des tables Perchance se lisent une à la fois, et les entrées de toutes les sections sont bornées : des
+  lignes vides prenaient à elles seules jusqu'à cinquante fois leur taille (audit T-63).
+- Les valeurs d'un tableau sont comptées contre `Limits::$steps`, et le temps est vérifié, avant qu'une expression le
+  parcoure : une comparaison (`==`, `<`, `in`, `is same as`…), ou le contrôle de ses textes par le bac à sable. Des
+  tableaux qui se contenaient deux fois, 24 fois de suite, prenaient 33 secondes dans un gabarit de 1 ko, au-delà de
+  la limite de 250 millisecondes. `LimitExceeded` les nomme `values per array`, celles d'un `where:` ou d'un `not:`
+  comprises. Une fonction fléchée vérifie le temps à chaque tour.
+- Un gabarit qui imbrique plus de 500 niveaux de balises et d'expressions, ou plus de parenthèses que la pile de PHP
+  n'en tient, est un problème du catalogue, `InvalidCatalog` : 5 000 additions de suite prenaient 17 secondes à
+  compiler, puis s'arrêtaient sur une erreur de PHP.
+- `PerchanceImporter` lit une référence en temps linéaire : `[a`, 40 000 espaces et `b]` prenaient 0,4 seconde, et
+  quatre fois plus pour deux fois plus d'espaces.
+
+### Ajouté
+
+- `Limits::$drawMegabytes` (64), `$files` (1000), `$fileBytes` (2 Mio), `$loadBytes` (16 Mio), `$values` (1 000 000),
+  `$templates` (5000), `$templateBytes` (64 Kio), `$catalogBytes` (1 Mio) et `$letters` (100 000).
+- `FileLoader` prend des `Limits` en deuxième argument.
+- `TraceryImporter::MAX_PARTS` (100 000), `MAX_LINKS` (500 000) et `MAX_TEMPLATE_BYTES` (2 Mio), et
+  `PerchanceImporter::MAX_PARTS` (100 000) et `MAX_TEMPLATE_BYTES` (2 Mio).
+
+### Modifié
+
+- Un tirage, un catalogue ou un chargement qui dépasse les nouvelles limites, accepté avant, est refusé : avec
+  `LimitExceeded`, `InvalidCatalog` et `InvalidDefinition`. Donnez des `Limits` plus hautes à `Generator` et à
+  `FileLoader` pour l'accepter.
+- Une grammaire ou des tables qui dépassent les nouvelles bornes des importateurs, acceptées avant, sont refusées avec
+  `InvalidDefinition`. Ces bornes sont des constantes : découpez la grammaire ou les tables pour les importer.
+- Les dépendances de développement nomment `phil/bench`, qui exécute les bancs d'essai.
 
 ## 0.2.6-alpha - 2026-12-22
 

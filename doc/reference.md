@@ -8,7 +8,7 @@
 | `Draw` | A draw asked for: a count, uniqueness, a seed and the state the last draw left. |
 | `DrawResult` | The results of a draw, the count asked for, whether it is short, the state a generator with a memory is left in, and the attributions the results used. |
 | `Tables` | The random tables the library ships in `tables/`: their names, their languages, and the directory and files of each language. |
-| `Limits` | The bounds of depth, picks, time, attempts, results, cells, steps, bytes and memory. |
+| `Limits` | The bounds of depth, picks, time, attempts, results, cells, steps, bytes and memory; of the files read, the templates compiled and the letters learnt. |
 | `MapSchema` | The JSON form of a map, versioned, and its JSON Schema. |
 | `Timer`, `SystemTimer` | The monotonic clock in milliseconds of the time limit. |
 
@@ -42,6 +42,7 @@
 | `TraceryImporter` | A Tracery grammar into lists and generators. |
 | `PerchanceImporter` | Tables in the subset of Perchance's syntax without JavaScript into lists and generators. |
 | `Imported` | What an import made: its document, the generator to start from, and the document read into a catalog. |
+| `Budget` | Internal: what an import may still read, keep or write. |
 | `TemplateText` | Internal: plain text and strings written in Twig's syntax. |
 | `Tracery\RuleParser`, `Tracery\FreeVariables`, `Tracery\Text`, `Tracery\Tag`, `Tracery\Action` | Internal: the rules of a grammar read, and the variables each generator receives. |
 | `Perchance\TableParser`, `Perchance\Branch`, `Perchance\Choice`, `Perchance\Reference`, `Perchance\Range`, `Perchance\Dice`, `Perchance\Text` | Internal: the sections and entries of the tables read. |
@@ -64,11 +65,13 @@
 | `Producer` | Internal: compiles the templates, checks them, and renders the results. |
 | `Run` | Internal: the randomness, picks, steps, memory, time and languages of one result. |
 | `StepVisitor`, `StepNode` | Internal: the step compiled at each turn of a loop and after each assignment of a template. |
+| `ReserveVisitor`, `ReserveNode` | Internal: the check of memory compiled before each copy an expression makes. |
+| `MemoryMeter` | Internal: the memory a result or a draw has taken. |
 | `MarkovModel` | Internal: what a Markov list learnt from its entries, and the words it writes. |
 | `SandboxPolicy` | Internal: what a template may use. |
 | `SandboxedTwig` | Internal: the dedicated Twig environment of the templates and the `Twig\Sandbox\Sandbox` that renders them. |
 | `ReferenceCollector` | Internal: the names and the sandbox features a template uses. |
-| `GeneratorExtension` | Internal: the functions and filters of the templates, `replace` and `join` bounded, and the steps. |
+| `GeneratorExtension` | Internal: the functions and filters of the templates, `replace` and `join` bounded, the steps and the checks of memory. |
 
 ## Exceptions (`Tilttek\Generator\Exception`)
 
