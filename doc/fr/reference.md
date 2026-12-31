@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=5a0e61a71f80d13b629a06851d73482e61aab29749ab9673a52c2389597a22f4 -->
+<!-- phil-dev source-sha256=61b093fed74ddc4313680a03450d2e3fa02e35473a66b8db78fdd332e20077d4 -->
 # Référence
 
 ## Le générateur
@@ -11,13 +11,14 @@
 | `Tables` | Les tables aléatoires que la bibliothèque livre dans `tables/` : leurs noms, leurs langues, et le répertoire et les fichiers de chaque langue. |
 | `Limits` | Les bornes de profondeur, de tirages, de temps, de tentatives, de résultats, de cases, de pas, d'octets et de mémoire ; des fichiers lus, des gabarits compilés et des lettres apprises. |
 | `MapSchema` | La forme JSON d'une carte, versionnée, et son schéma JSON. |
-| `Timer`, `SystemTimer` | L'horloge monotone en millisecondes de la limite de temps. |
+| `Timer`, `SystemTimer` | L'horloge en millisecondes des limites de temps : le temps de processeur, ou l'horloge monotone là où des fils partagent le processus. |
 
 ## Définitions (`Tilttek\Generator\Definition`)
 
 | Type | Rôle |
 |---|---|
-| `Catalog` | Les listes et les générateurs par nom. |
+| `Catalog` | Les listes et les générateurs par nom, donnés d'un coup ou lus à la demande. |
+| `Contract\CatalogSource` | Où un catalogue à la demande lit ses listes et ses générateurs un par un. |
 | `EntryList` | Une liste : son nom, ses entrées et sa chaîne de Markov, si elle en a une ; si une entrée porte une étiquette. |
 | `MarkovChain` | Comment une liste invente des mots : son ordre, son mot le plus court et le plus long, et si les entrées sortent. |
 | `Entry` | Une entrée : son texte, son poids, ses champs, ses étiquettes et son attribution ; se lit comme un tableau dans un gabarit. |
@@ -33,7 +34,7 @@
 
 | Type | Rôle |
 |---|---|
-| `Reader` | Des documents décodés transformés en catalogue, avec l'emplacement de chaque erreur ; `isName()`. |
+| `Reader` | Des documents décodés transformés en catalogue, avec l'emplacement de chaque erreur ; ou en un document par liste et par générateur ; `isName()`. |
 | `FileLoader` | Des fichiers et des répertoires YAML et JSON transformés en documents et en catalogue. |
 
 ## Importations (`Tilttek\Generator\Import`)
@@ -67,6 +68,8 @@
 | `Run` | Interne : le hasard, les tirages, les pas, la mémoire, le temps et les langues d'un résultat. |
 | `StepVisitor`, `StepNode` | Interne : le pas compilé à chaque tour d'une boucle et après chaque affectation d'un gabarit. |
 | `ReserveVisitor`, `ReserveNode` | Interne : la vérification de la mémoire compilée avant chaque copie que fait une expression. |
+| `PausedTimer` | Interne : l'horloge des limites, arrêtée pendant la lecture d'une partie du catalogue. |
+| `ProcessorTime` | Interne : le temps de processeur dans ce que donne `getrusage()`. |
 | `MemoryMeter` | Interne : la mémoire qu'a prise un résultat ou un tirage. |
 | `MarkovModel` | Interne : ce qu'une liste de Markov a appris de ses entrées, et les mots qu'elle écrit. |
 | `SandboxPolicy` | Interne : ce qu'un gabarit peut utiliser. |

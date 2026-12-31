@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=902f94918a714f8344413fcc5b80deef730b3c87e6bc17c6c5cbffed200f7d7f -->
+<!-- phil-dev source-sha256=81d73ce85ce197019e3fad06ffed4c94179f8e2711c0dfbbe88fcc64f72bd06d -->
 # Journal des modifications
 
 [English](CHANGELOG.md)
@@ -6,6 +6,26 @@
 Tous les changements notables de `tilttek/generator` sont consignés dans ce fichier.
 
 Les mises à jour suivent les principes de [Keep a CHANGELOG](https://keepachangelog.com/).
+
+## 0.4.0-alpha - 2026-12-31
+
+### Ajouté
+
+- `Catalog::onDemand()`, l'argument `$source` de `Catalog` et `Definition\Contract\CatalogSource` : un catalogue dont
+  les listes et les générateurs sont lus un par un, quand un tirage les demande.
+- L'argument `$checked` de `Generator`, pour un catalogue qu'un générateur a déjà vérifié, gardé depuis dans un cache :
+  rien n'est lu, vérifié ni compilé avant qu'un tirage s'en serve, quoi qui le nomme (un gabarit, une variable, une
+  étiquette). Le bac à sable et les limites sont les mêmes, et le résultat d'une graine aussi.
+- `Reader::split()` : des documents séparés en un par liste et par générateur, ce qu'un cache garde pour les lire seuls.
+- L'argument `$threads` de `SystemTimer` : si d'autres fils peuvent travailler dans le processus, comme dans un PHP
+  compilé pour les fils, par défaut.
+
+### Corrigé
+
+- `Limits::$milliseconds` et `Limits::$drawMilliseconds` comptent le temps de processeur du processus, et non plus le
+  temps de l'horloge : sur une machine occupée, un tirage ordinaire qui attendait son tour dépassait 250 millisecondes et
+  échouait avec `LimitExceeded`. Les valeurs par défaut sont les mêmes, et un gabarit qui calcule sans fin est toujours
+  arrêté. Avec un PHP compilé pour les fils, comme FrankenPHP, ou sans `getrusage()`, l'horloge est lue comme avant.
 
 ## 0.3.0-alpha - 2026-12-26
 

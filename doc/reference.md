@@ -10,13 +10,14 @@
 | `Tables` | The random tables the library ships in `tables/`: their names, their languages, and the directory and files of each language. |
 | `Limits` | The bounds of depth, picks, time, attempts, results, cells, steps, bytes and memory; of the files read, the templates compiled and the letters learnt. |
 | `MapSchema` | The JSON form of a map, versioned, and its JSON Schema. |
-| `Timer`, `SystemTimer` | The monotonic clock in milliseconds of the time limit. |
+| `Timer`, `SystemTimer` | The clock in milliseconds of the time limits: the processor time, or the monotonic clock where threads share the process. |
 
 ## Definitions (`Tilttek\Generator\Definition`)
 
 | Type | Role |
 |---|---|
-| `Catalog` | The lists and the generators by name. |
+| `Catalog` | The lists and the generators by name, given at once or read on demand. |
+| `Contract\CatalogSource` | Where a catalog on demand reads its lists and generators one by one. |
 | `EntryList` | A list: its name, its entries and its Markov chain, if it has one; whether an entry carries a tag. |
 | `MarkovChain` | How a list invents words: its order, its shortest and longest word, and whether entries come out. |
 | `Entry` | An entry: its text, weight, fields, tags and attribution; read like an array in a template. |
@@ -32,7 +33,7 @@
 
 | Type | Role |
 |---|---|
-| `Reader` | Decoded documents into a catalog, with the place of each error; `isName()`. |
+| `Reader` | Decoded documents into a catalog, with the place of each error; or into one document by list and by generator; `isName()`. |
 | `FileLoader` | YAML and JSON files and directories into documents and a catalog. |
 
 ## Imports (`Tilttek\Generator\Import`)
@@ -66,6 +67,8 @@
 | `Run` | Internal: the randomness, picks, steps, memory, time and languages of one result. |
 | `StepVisitor`, `StepNode` | Internal: the step compiled at each turn of a loop and after each assignment of a template. |
 | `ReserveVisitor`, `ReserveNode` | Internal: the check of memory compiled before each copy an expression makes. |
+| `PausedTimer` | Internal: the clock of the limits, still while a part of the catalog is read. |
+| `ProcessorTime` | Internal: the processor time in what `getrusage()` gives. |
 | `MemoryMeter` | Internal: the memory a result or a draw has taken. |
 | `MarkovModel` | Internal: what a Markov list learnt from its entries, and the words it writes. |
 | `SandboxPolicy` | Internal: what a template may use. |

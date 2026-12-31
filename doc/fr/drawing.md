@@ -1,4 +1,4 @@
-<!-- phil-dev source-sha256=e7f38d6d58fa2040fa1a3741abe82c28196612a81b89540dc9e413536583d23d -->
+<!-- phil-dev source-sha256=5babdd6ecc3cca11a5dd9ddb41b110aaf156fa403782bf98fec227359afd111f -->
 # Tirages
 
 `Generator::draw()` prend le nom d'un générateur et un `Draw`, et retourne un `DrawResult` :
@@ -70,11 +70,11 @@ autre est refusé avec `InvalidDefinition`.
 |---|---|---|
 | `depth` | 8 | Les générateurs appelés les uns dans les autres, celui qui est tiré compris : un générateur qui s'appelle lui-même s'arrête. |
 | `picks` | 1000 | Les tirages dans les listes, les lancers, `between`, les appels, les passages supplémentaires et les essais d'un mot inventé d'un résultat. |
-| `milliseconds` | 250 | Le temps passé sur un résultat, vérifié à chaque tirage dans une liste, lancer, appel et pas, et avant le rendu de chaque gabarit. |
+| `milliseconds` | 250 | Le temps de processeur passé sur un résultat, vérifié à chaque tirage dans une liste, lancer, appel et pas, et avant le rendu de chaque gabarit. |
 | `attempts` | 10 | Les tentatives par résultat demandé à un tirage unique. |
 | `results` | 100 | Les résultats demandés à un tirage. |
 | `cells` | 2500 | Les cases d'une carte ou les nœuds d'un graphe. |
-| `drawMilliseconds` | 1000 | Le temps passé sur tout le tirage (chaque résultat, et chaque tentative d'un tirage unique), vérifié comme le temps d'un résultat. |
+| `drawMilliseconds` | 1000 | Le temps de processeur passé sur tout le tirage (chaque résultat, et chaque tentative d'un tirage unique), vérifié comme le temps d'un résultat. |
 | `steps` | 10000 | Les tours de chaque boucle `for` et les affectations `{% set %}` d'un résultat ; et les valeurs et tableaux que contient un `where:` ou un `not:` d'un tirage. |
 | `bytes` | 65536 | Le texte le plus long, en octets d'UTF-8, que `replace` ou `join` retourne, mesuré avant qu'il soit fait. |
 | `megabytes` | 16 | La mémoire dont un résultat peut croître, vérifiée à chaque pas et à chaque tirage, et avant qu'un texte ou un tableau soit copié. |
@@ -100,14 +100,38 @@ filtrées par étiquette, ce qu'une liste de Markov a appris) ne compte dans la 
 tirage.
 
 Chaque gabarit est compilé à la construction du générateur : la limite de temps ne compte que le tirage, et non la
-première compilation d'un gabarit. Sans répertoire de cache (`$cache`, le dernier argument de `Generator`), Twig charge
+première compilation d'un gabarit. Sans répertoire de cache (l'argument `$cache` de `Generator`), Twig charge
 chaque gabarit compilé par `eval()` ; avec un répertoire, il écrit chaque gabarit dans un fichier PHP de ce répertoire
 et charge le fichier, que le cache d'opcodes garde ensuite. Une application de longue durée lui donne un répertoire.
+
+Une application qui garde un grand catalogue dans un cache le vérifie une fois, quand elle écrit le cache, puis construit
+son générateur avec `checked: true` sur un `Catalog::onDemand()`, dont la `CatalogSource` lit une liste ou un générateur
+à la fois :
+
+```php
+$generator = new Generator(Catalog::onDemand($source), $limits, cache: 'var/cache/generator', checked: true);
+```
+
+Un tirage ne lit et ne compile alors que ce dont il se sert. Ni le temps ni la mémoire d'une lecture ne comptent dans les
+limites, comme quand tout était lu d'avance ; le bac à sable et les limites tiennent de la même façon. Ne dites `checked`
+que d'un catalogue qu'un `Generator` a accepté avec les mêmes limites, langue, grammaires et dés : les noms, les filtres
+et la taille de ses gabarits ne sont plus regardés. `tilttek/generator-bundle` fait tout cela.
 
 Une valeur d'état plus longue que `Draw::STATE_LENGTH` caractères arrête aussi le tirage avec `LimitExceeded`, puisque
 le tirage suivant ne pourrait pas la rapporter.
 
-Le temps se lit sur un `Timer`, par défaut `SystemTimer`, l'horloge monotone du système. Les limites de temps sont
+Le temps se lit sur un `Timer`, par défaut `SystemTimer` : le temps de processeur du processus, par `getrusage()`. Une
+machine occupée qui fait attendre son tour à un tirage n'entame pas sa limite. Aucune limite ne borne l'attente
+elle-même, puisqu'un gabarit n'a rien à attendre : ni fichier, ni réseau, ni pause. Une application dont
+la grammaire ou le hasard attend, un serveur par exemple, borne elle-même cette attente.
+
+PHP lit le temps de processeur d'un processus, pas d'un fil. Là où des fils partagent le processus, avec FrankenPHP ou
+tout PHP compilé pour les fils (ZTS), le travail des autres compterait : `SystemTimer` lit alors l'horloge monotone du
+système, comme là où `getrusage()` est désactivée, et une attente compte. Relevez-y `milliseconds` et
+`drawMilliseconds` si le serveur est souvent surchargé. Un PHP compilé pour les fils qui n'en fait tourner qu'un par
+processus prend `new SystemTimer(threads: false)`.
+
+Les limites de temps sont
 vérifiées avant le rendu de chaque gabarit (chaque case d'une carte, chaque champ, chaque valeur d'un état), à chaque
 tirage dans une liste et à chaque pas dans un gabarit : une boucle s'arrête au tour qui franchit une limite ([Le budget
 d'un résultat](templates.md#le-budget-dun-résultat)). Le temps du tirage borne un tirage de nombreux résultats, ou un
